@@ -29,6 +29,27 @@ input[type=month]{padding:10px;border:1px solid #ccd3dd;border-radius:8px}
 <div id="feedback" class="message"></div>
 </section>
 <section class="card">
+<h2>İşçi listesi yönetimi</h2>
+<p class="muted">Yeni işçi ekleyebilir, kayıtlı işçi adını değiştirebilir veya liste dışına alabilirsin. Eski kayıtlar silinmez.</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<input id="newWorker" type="text" placeholder="Yeni işçi adı" style="flex:1;min-width:180px;padding:11px;border:1px solid #ccd3dd;border-radius:8px">
+<button onclick="addWorker()" style="margin-top:0">+ İşçi ekle</button>
+</div>
+<div id="workerList" style="margin-top:12px"></div>
+<div id="workerFeedback" class="message"></div>
+</section>
+
+<section class="card">
+<h2>Yedekleme ve geri yükleme</h2>
+<p class="muted">Yevmiye kayıtlarını ve işçi listesini tek dosyada saklayabilirsin. Telefon değiştirirsen bu dosyayla kayıtlarını geri yükleyebilirsin.</p>
+<button onclick="downloadBackup()">Yedek dosyasını indir</button>
+<input id="backupFile" type="file" accept=".json,application/json" style="display:block;margin-top:14px">
+<button class="secondary" onclick="restoreBackup()">Yedekten geri yükle</button>
+<div id="backupFeedback" class="message"></div>
+<p class="muted">Önemli: Geri yükleme mevcut kayıtların yerine yedekteki kayıtları koyar. Önce mevcut verilerini yedekle.</p>
+</section>
+
+<section class="card">
 <h2>Genel durum</h2>
 <div class="stats">
 <div class="stat">Bu ay toplam yevmiye<strong id="monthTotal">0</strong></div>
@@ -55,13 +76,20 @@ input[type=month]{padding:10px;border:1px solid #ccd3dd;border-radius:8px}
 </section>
 </main>
 <script>
-const workers=["Kemal","Musa Amca","Nuri Amca","Necdet","Abdullah","Cane Amca","Şahin","Sait Amca","Kazım Dayı","Kenan Dayı","Resul Dayı","Mehmet Abi","Diğer"];
+const defaultWorkers=["Kemal","Musa Amca","Nuri Amca","Necdet","Abdullah","Cane Amca","Şahin","Sait Amca","Kazım Dayı","Kenan Dayı","Resul Dayı","Mehmet Abi","Diğer"];
+let workers=JSON.parse(localStorage.getItem("yevmiyeWorkersV1")||"null")||defaultWorkers.slice();
+function saveWorkers(){localStorage.setItem("yevmiyeWorkersV1",JSON.stringify(workers));}
 const aliases={"neco":"Necdet","necdet":"Necdet","kemal":"Kemal","musa":"Musa Amca","musa amca":"Musa Amca","nuri":"Nuri Amca","nuri amca":"Nuri Amca","cane":"Cane Amca","cane amca":"Cane Amca","sait":"Sait Amca","sait amca":"Sait Amca","kazım":"Kazım Dayı","kazim":"Kazım Dayı","kazım dayı":"Kazım Dayı","kenan":"Kenan Dayı","kenan dayı":"Kenan Dayı","resul":"Resul Dayı","resul dayı":"Resul Dayı","mehmet":"Mehmet Abi","mehmet abi":"Mehmet Abi","şahin":"Şahin","sahin":"Şahin","abdullah":"Abdullah"};
 let records=JSON.parse(localStorage.getItem("yevmiyeRecordsV2")||"[]");
 const today=new Date();document.getElementById("month").value=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}`;
 function norm(s){return s.toLocaleLowerCase("tr-TR").trim().replace(/\s+/g," ")}
 function canonical(name){let n=norm(name);return aliases[n]||name.trim()}
 function show(msg,type="ok"){let el=document.getElementById("feedback");el.textContent=msg;el.className="message "+type;el.style.display="block"}
+function workerMessage(msg,type="ok"){let el=document.getElementById("workerFeedback");el.textContent=msg;el.className="message "+type;el.style.display="block"}
+function addWorker(){const input=document.getElementById("newWorker");const name=input.value.trim();if(!name){workerMessage("İşçi adını yaz.","warn");return}if(workers.some(w=>norm(w)===norm(name))){workerMessage("Bu isim zaten listede var.","warn");return}workers.push(name);saveWorkers();input.value="";render();workerMessage(name+" listeye eklendi.")}
+function renameWorker(oldName){const next=prompt("Yeni işçi adını yaz:",oldName);if(next===null)return;const name=next.trim();if(!name){workerMessage("İsim boş olamaz.","warn");return}if(workers.some(w=>norm(w)===norm(name)&&norm(w)!==norm(oldName))){workerMessage("Bu isim zaten listede var.","warn");return}workers=workers.map(w=>norm(w)===norm(oldName)?name:w);for(const r of records){for(const person of r.people||[])if(norm(person.name)===norm(oldName))person.name=name;for(const v of r.vehicles||[])if(norm(v.name)===norm(oldName))v.name=name}saveWorkers();localStorage.setItem("yevmiyeRecordsV2",JSON.stringify(records));render();workerMessage(oldName+" adı "+name+" olarak değiştirildi.")}
+function removeWorker(name){if(!confirm(name+" işçi listesinden çıkarılsın mı? Eski günlük kayıtları korunacak."))return;workers=workers.filter(w=>norm(w)!==norm(name));saveWorkers();render();workerMessage(name+" listeden çıkarıldı. Eski kayıtları korunuyor.")}
+function renderWorkers(){document.getElementById("workerList").innerHTML=workers.map(w=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #edf0f3"><b>${escapeHtml(w)}</b><span><button class="secondary" style="margin:0;padding:7px 9px;font-size:13px" onclick="renameWorker(${JSON.stringify(w).replace(/</g,'\u003c')})">Adını değiştir</button> <button class="danger" style="margin:0" onclick="removeWorker(${JSON.stringify(w).replace(/</g,'\u003c')})">Listeden çıkar</button></span></div>`).join("")||'<p class="muted">Henüz işçi yok.</p>'}
 function parseDate(text){
  let m=text.match(/(?:^|\n)\s*(\d{1,2})[./-](\d{1,2})(?:[./-](\d{2,4}))?/);
  if(!m)return null;
@@ -104,7 +132,8 @@ function render(){
  document.getElementById("peopleTotal").textContent=active.size;
  document.getElementById("recordTotal").textContent=list.length;
  let html="<thead><tr><th>İşçi</th>";for(let d=1;d<=days;d++)html+=`<th>${d}</th>`;html+="<th>Toplam</th></tr></thead><tbody>";
- for(let name of workers){if(!totals[name])continue;let total=0;html+=`<tr><td>${name}</td>`;for(let d=1;d<=days;d++){let v=totals[name][d]||0;total+=v;html+=`<td>${v?String(v).replace(".",","):"–"}</td>`}html+=`<td class="total">${String(total).replace(".",",")}</td></tr>`}
+ const tableNames=[...new Set([...workers,...Object.keys(totals)])];
+ for(let name of tableNames){if(!totals[name])continue;let total=0;html+=`<tr><td>${name}</td>`;for(let d=1;d<=days;d++){let v=totals[name][d]||0;total+=v;html+=`<td>${v?String(v).replace(".",","):"–"}</td>`}html+=`<td class="total">${String(total).replace(".",",")}</td></tr>`}
  html+="</tbody>";document.getElementById("grid").innerHTML=html;
 
  // Araçlar için bağımsız Excel benzeri tablo: kişi/araç sahibi satırda, günler sütunda.
@@ -118,8 +147,44 @@ function render(){
  vh+="</tbody>";document.getElementById("vehicleGrid").innerHTML=vehicleNames.length?vh:'<tbody><tr><td>Bu ay araç kaydı yok.</td></tr></tbody>';
  document.getElementById("vehicleRecords").innerHTML=list.filter(r=>(r.vehicles||[]).length).map(r=>`<div class="entry"><b>${r.date.split("-").reverse().join("/")}</b><p>${r.vehicles.map(v=>`${escapeHtml(v.name)}: ${v.count} araç`).join(" · ")}</p></div>`).join("")||'<p class="muted">Bu ay henüz araç kaydı yok.</p>';
 
+ renderWorkers();
  document.getElementById("records").innerHTML=list.map(r=>`<div class="entry"><b>${r.date.split("-").reverse().join("/")}</b><p>${r.people.map(p=>`${p.name}: ${String(p.amount).replace(".",",")} yevmiye`).join(" · ")}</p><p class="muted">${r.vehicles.length?"Araç: "+r.vehicles.map(v=>v.name+" "+v.count).join(", "):"Araç kaydı yok"}</p><details><summary class="muted">Girilen metni gör</summary><p>${escapeHtml(r.raw)}</p></details><button class="danger" onclick="del(${r.id})">Kaydı sil</button></div>`).join("")||'<p class="muted">Bu ay henüz kayıt yok.</p>';
 }
+
+function backupMessage(msg,type="ok"){
+ const el=document.getElementById("backupFeedback");
+ el.textContent=msg;el.className="message "+type;el.style.display="block";
+}
+function downloadBackup(){
+ const payload={app:"Yevmiye Takip",version:1,createdAt:new Date().toISOString(),records,workers};
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;a.download="yevmiye-yedek-"+new Date().toISOString().slice(0,10)+".json";
+ document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+ backupMessage("Yedek dosyan hazır. Telefonunda Dosyalar/İndirilenler klasörüne kaydedildi.");
+}
+async function restoreBackup(){
+ const file=document.getElementById("backupFile").files[0];
+ if(!file){backupMessage("Önce yedek JSON dosyasını seç.","warn");return}
+ try{
+  const data=JSON.parse(await file.text());
+  if(!data||data.app!=="Yevmiye Takip"||!Array.isArray(data.records)||!Array.isArray(data.workers)){
+   backupMessage("Bu dosya geçerli bir Yevmiye Takip yedeği değil.","warn");return;
+  }
+  const valid=data.records.every(r=>r&&typeof r.date==="string"&&Array.isArray(r.people)&&Array.isArray(r.vehicles||[]));
+  if(!valid||!data.workers.every(w=>typeof w==="string")){
+   backupMessage("Yedek dosyanın içeriği eksik veya hatalı.","warn");return;
+  }
+  if(!confirm("Mevcut kayıtların yerine yedekteki kayıtlar yüklenecek. Devam edilsin mi?"))return;
+  records=data.records;workers=data.workers;
+  localStorage.setItem("yevmiyeRecordsV2",JSON.stringify(records));
+  localStorage.setItem("yevmiyeWorkersV1",JSON.stringify(workers));
+  render();
+  backupMessage("Yedek başarıyla geri yüklendi.");
+ }catch(e){backupMessage("Dosya okunamadı. Doğru yedek dosyasını seç.","warn")}
+}
+
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 render();
 </script>

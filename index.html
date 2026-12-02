@@ -5,132 +5,102 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Yevmiye Takip</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#f2f4f8;color:#202938;font-family:Arial,sans-serif}
-header{background:#173b67;color:white;padding:22px}
-header h1{margin:0;font-size:25px}
-header p{margin:7px 0 0;color:#d8e6f5}
-main{max-width:750px;margin:auto;padding:16px}
-.card{background:white;padding:17px;border-radius:13px;margin-bottom:15px;box-shadow:0 2px 8px #0000000c}
-h2{font-size:18px;margin-top:0}
-label{display:block;font-size:14px;font-weight:bold;margin:12px 0 6px}
-input,select,textarea{width:100%;padding:12px;border:1px solid #ccd3dd;border-radius:8px;font-size:16px;background:white}
-textarea{min-height:65px}
-button{border:0;border-radius:8px;padding:12px 16px;background:#1765ae;color:white;font-weight:bold;font-size:15px;cursor:pointer}
-button.delete{background:#c0392b;padding:8px}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.stat{background:#eaf2fb;padding:15px;border-radius:10px}
-.stat strong{display:block;font-size:24px;color:#174e85;margin-top:5px}
-.entry{border:1px solid #ddd;padding:13px;border-radius:9px;margin-top:10px}
-.entry p{margin:6px 0;font-size:14px}
-.muted{color:#697586;font-size:13px}
+*{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#202938;font-family:Arial,sans-serif}
+header{background:#173b67;color:#fff;padding:22px 16px}header h1{margin:0;font-size:25px}header p{margin:7px 0 0;color:#d8e6f5}
+main{max-width:1100px;margin:auto;padding:15px}.card{background:#fff;padding:16px;border-radius:13px;margin-bottom:15px;box-shadow:0 2px 8px #0000000c}
+h2{font-size:18px;margin:0 0 12px}textarea,input,button{font:inherit}textarea{width:100%;min-height:170px;padding:13px;border:1px solid #ccd3dd;border-radius:9px;resize:vertical;font-size:16px;line-height:1.5}
+button{border:0;border-radius:8px;padding:12px 16px;background:#1765ae;color:white;font-weight:bold;font-size:15px;cursor:pointer;margin-top:10px}
+button.secondary{background:#e8eef5;color:#173b67}button.danger{background:#c0392b;padding:7px 10px;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{background:#eaf2fb;padding:13px;border-radius:10px}.stat strong{display:block;font-size:23px;color:#174e85;margin-top:5px}
+.muted{color:#697586;font-size:13px}.message{padding:11px;border-radius:8px;margin-top:10px;display:none}.ok{background:#e8f7ed;color:#176534}.warn{background:#fff5df;color:#805600}
+input[type=month]{padding:10px;border:1px solid #ccd3dd;border-radius:8px}
+.table-wrap{overflow:auto;border:1px solid #e0e5eb;border-radius:9px}table{border-collapse:collapse;min-width:100%;font-size:13px}th,td{padding:9px 8px;border-bottom:1px solid #e8ebef;text-align:center;white-space:nowrap}th{background:#edf2f7;position:sticky;top:0}td:first-child,th:first-child{position:sticky;left:0;background:#f8fafc;text-align:left;z-index:1;font-weight:bold}.total{font-weight:bold;background:#edf6ff}.records .entry{border:1px solid #e0e5eb;padding:12px;border-radius:9px;margin-top:9px}.entry p{margin:5px 0;font-size:14px}
+@media(max-width:600px){.stats{grid-template-columns:1fr 1fr}.stat:last-child{grid-column:span 2}header h1{font-size:22px}main{padding:10px}}
 </style>
 </head>
 <body>
-<header>
-<h1>Yevmiye Takip</h1>
-<p>Günlük çalışma ve araç kayıtları</p>
-</header>
+<header><h1>Yevmiye Takip</h1><p>Mesajını yaz, yevmiyeler tabloya işlensin.</p></header>
 <main>
-<div class="card">
-<h2>Genel Durum</h2>
+<section class="card">
+<h2>Günlük kayıt yaz</h2>
+<p class="muted">Örnek: tarih, “2 kişi tek”, isimler ve varsa araç bilgisi. Her isim varsayılan olarak 1 yevmiye alır. Farklıysa ismin yanına 0,5 veya 1,5 yaz.</p>
+<textarea id="entryText" placeholder="02/12 Çarşamba&#10;2 kişi tek&#10;Kemal&#10;Neco&#10;(Kemal 1 araç)"></textarea>
+<button onclick="addFromText()">Kaydı çözümle ve kaydet</button>
+<div id="feedback" class="message"></div>
+</section>
+<section class="card">
+<h2>Genel durum</h2>
 <div class="stats">
-<div class="stat">Toplam kayıt<strong id="total">0</strong></div>
-<div class="stat">Toplam kişi<strong id="people">0</strong></div>
+<div class="stat">Bu ay toplam yevmiye<strong id="monthTotal">0</strong></div>
+<div class="stat">Çalışan kişi<strong id="peopleTotal">0</strong></div>
+<div class="stat">Günlük kayıt<strong id="recordTotal">0</strong></div>
 </div>
-</div>
-
-<div class="card">
-<h2>Yeni Yevmiye Ekle</h2>
-<label>Tarih</label>
-<input type="date" id="date">
-<label>Kişi sayısı</label>
-<input type="number" id="count" min="1" placeholder="Örn. 2">
-<label>Çalışma süresi (yevmiye)</label>
-<input type="number" id="duration" step="0.5" min="0" placeholder="Örn. 1.5">
-<label>Çalışan isimleri</label>
-<textarea id="names" placeholder="Örn. Şahin, Ali Yurt"></textarea>
-<label>Araç bilgisi</label>
-<select id="vehicle">
-<option>Genel araç</option>
-<option>Şahsi araç</option>
-</select>
-<label>Araç sahibi / araç adı</label>
-<input id="vehicleName" placeholder="Örn. Şahin">
-<label>Ulaşım bilgisi</label>
-<input id="transport" placeholder="Örn. Şahin 1 araba">
-<label>Açıklama</label>
-<textarea id="note" placeholder="İlave bilgiler..."></textarea>
-<button onclick="addEntry()" style="width:100%;margin-top:16px">+ Yevmiye Kaydet</button>
-</div>
-
-<div class="card">
-<h2>Kayıtlar</h2>
-<label>Aylık kayıtları filtrele</label>
+</section>
+<section class="card">
+<h2>Aylık çalışma tablosu</h2>
+<label class="muted" for="month">Ay seç</label><br>
 <input type="month" id="month" onchange="render()">
-<div id="entries"></div>
-</div>
+<div class="table-wrap" style="margin-top:12px"><table id="grid"></table></div>
+<p class="muted">Tabloyu sağa-sola kaydırarak 1–31 günleri görebilirsin. Hücrelerdeki sayılar o günün yevmiye miktarıdır.</p>
+</section>
+<section class="card records">
+<h2>Günlük kayıtlar</h2>
+<div id="records"></div>
+</section>
 </main>
-
 <script>
-let records=JSON.parse(localStorage.getItem("yevmiyeRecords")||"[]");
-document.getElementById("date").value=new Date().toISOString().slice(0,10);
-document.getElementById("month").value=new Date().toISOString().slice(0,7);
-
-function addEntry(){
-const date=document.getElementById("date").value;
-const count=Number(document.getElementById("count").value);
-const duration=Number(document.getElementById("duration").value);
-if(!date||count<1||duration<=0){
-alert("Tarih, kişi sayısı ve çalışma süresini girin.");
-return;
+const workers=["Kemal","Musa Amca","Nuri Amca","Necdet","Abdullah","Cane Amca","Şahin","Sait Amca","Kazım Dayı","Kenan Dayı","Resul Dayı","Mehmet Abi","Diğer"];
+const aliases={"neco":"Necdet","necdet":"Necdet","kemal":"Kemal","musa":"Musa Amca","musa amca":"Musa Amca","nuri":"Nuri Amca","nuri amca":"Nuri Amca","cane":"Cane Amca","cane amca":"Cane Amca","sait":"Sait Amca","sait amca":"Sait Amca","kazım":"Kazım Dayı","kazim":"Kazım Dayı","kazım dayı":"Kazım Dayı","kenan":"Kenan Dayı","kenan dayı":"Kenan Dayı","resul":"Resul Dayı","resul dayı":"Resul Dayı","mehmet":"Mehmet Abi","mehmet abi":"Mehmet Abi","şahin":"Şahin","sahin":"Şahin","abdullah":"Abdullah"};
+let records=JSON.parse(localStorage.getItem("yevmiyeRecordsV2")||"[]");
+const today=new Date();document.getElementById("month").value=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}`;
+function norm(s){return s.toLocaleLowerCase("tr-TR").trim().replace(/\s+/g," ")}
+function canonical(name){let n=norm(name);return aliases[n]||name.trim()}
+function show(msg,type="ok"){let el=document.getElementById("feedback");el.textContent=msg;el.className="message "+type;el.style.display="block"}
+function parseDate(text){
+ let m=text.match(/(?:^|\n)\s*(\d{1,2})[./-](\d{1,2})(?:[./-](\d{2,4}))?/);
+ if(!m)return null;
+ let year=m[3]?Number(m[3]):today.getFullYear();if(year<100)year+=2000;
+ let d=new Date(year,Number(m[2])-1,Number(m[1]));
+ if(d.getDate()!==Number(m[1])||d.getMonth()!==Number(m[2])-1)return null;
+ return `${year}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 }
-records.unshift({
-id:Date.now(),
-date,count,duration,
-names:document.getElementById("names").value,
-vehicle:document.getElementById("vehicle").value,
-vehicleName:document.getElementById("vehicleName").value,
-transport:document.getElementById("transport").value,
-note:document.getElementById("note").value
-});
-save();
-document.getElementById("count").value="";
-document.getElementById("duration").value="";
-document.getElementById("names").value="";
-document.getElementById("vehicleName").value="";
-document.getElementById("transport").value="";
-document.getElementById("note").value="";
+function addFromText(){
+ const raw=document.getElementById("entryText").value.trim();if(!raw){show("Önce günlük kaydını yaz.", "warn");return}
+ const date=parseDate(raw);if(!date){show("Tarihi anlayamadım. Örneğin 02/12 şeklinde yaz.", "warn");return}
+ const lines=raw.split(/\n/).map(x=>x.trim()).filter(Boolean);
+ let people=[];let vehicles=[];let unknown=[];
+ for(let line of lines){
+   if(/\d{1,2}[./-]\d{1,2}/.test(line)||/^\d+\s*kişi/i.test(line))continue;
+   const vehicleLine=line.match(/^\((.+)\)$/);
+   if(vehicleLine){let v=vehicleLine[1].match(/^(.+?)\s+(\d+)\s*araç/i);if(v)vehicles.push({name:canonical(v[1]),count:Number(v[2])});continue}
+   if(/araç/i.test(line)){let v=line.match(/^(.+?)\s+(\d+)\s*araç/i);if(v){vehicles.push({name:canonical(v[1]),count:Number(v[2])});continue}}
+   let match=line.match(/^(.+?)(?:\s+(\d+(?:[.,]\d+)?))?$/);if(!match)continue;
+   let name=match[1].trim();if(!name||/^(toplam|açıklama)$/i.test(name))continue;
+   let who=canonical(name);let known=workers.some(w=>norm(w)===norm(who));
+   if(!known){unknown.push(name);continue}
+   people.push({name:who,amount:match[2]?Number(match[2].replace(",",".")):1});
+ }
+ if(unknown.length){show("Şu isimleri tanıyamadım: "+unknown.join(", ")+". İsmi kayıtlı listedeki gibi yaz veya bana bildir.", "warn");return}
+ if(!people.length){show("Çalışan isimlerini ayrı satırlara yaz.", "warn");return}
+ const dup=new Set();for(const p of people){if(dup.has(p.name)){show(p.name+" aynı kayıtta iki kez yazılmış.", "warn");return}dup.add(p.name)}
+ records.unshift({id:Date.now(),date,people,vehicles,raw});
+ localStorage.setItem("yevmiyeRecordsV2",JSON.stringify(records));
+ document.getElementById("entryText").value="";show("Kayıt eklendi. Aylık tablo güncellendi.");render();
 }
-function save(){
-localStorage.setItem("yevmiyeRecords",JSON.stringify(records));
-render();
-}
-function removeEntry(id){
-if(confirm("Bu kaydı silmek istiyor musunuz?")){
-records=records.filter(r=>r.id!==id);
-save();
-}
-}
+function del(id){if(confirm("Bu günlük kaydı silinsin mi?")){records=records.filter(r=>r.id!==id);localStorage.setItem("yevmiyeRecordsV2",JSON.stringify(records));render()}}
 function render(){
-let month=document.getElementById("month").value;
-let list=records.filter(r=>!month||r.date.startsWith(month));
-document.getElementById("total").textContent=list.length;
-document.getElementById("people").textContent=list.reduce((s,r)=>s+r.count,0);
-document.getElementById("entries").innerHTML=list.map(r=>`
-<div class="entry">
-<strong>${r.date}</strong>
-<p>${r.count} kişi · ${r.duration} yevmiye</p>
-<p><b>Çalışanlar:</b> ${escapeHTML(r.names)}</p>
-<p><b>Araç:</b> ${escapeHTML(r.vehicle)} - ${escapeHTML(r.vehicleName)}</p>
-<p><b>Ulaşım:</b> ${escapeHTML(r.transport)}</p>
-<p>${escapeHTML(r.note)}</p>
-<button class="delete" onclick="removeEntry(${r.id})">Sil</button>
-</div>`).join("")||'<p class="muted">Henüz kayıt yok.</p>';
+ const month=document.getElementById("month").value;const list=records.filter(r=>r.date.startsWith(month));const days=month?new Date(Number(month.slice(0,4)),Number(month.slice(5,7)),0).getDate():31;
+ let totals={};let sum=0;let active=new Set();
+ for(let r of list)for(let p of r.people){totals[p.name]??={};let day=Number(r.date.slice(8,10));totals[p.name][day]=(totals[p.name][day]||0)+p.amount;sum+=p.amount;active.add(p.name)}
+ document.getElementById("monthTotal").textContent=sum.toLocaleString("tr-TR");
+ document.getElementById("peopleTotal").textContent=active.size;
+ document.getElementById("recordTotal").textContent=list.length;
+ let html="<thead><tr><th>İşçi</th>";for(let d=1;d<=days;d++)html+=`<th>${d}</th>`;html+="<th>Toplam</th></tr></thead><tbody>";
+ for(let name of workers){if(!totals[name])continue;let total=0;html+=`<tr><td>${name}</td>`;for(let d=1;d<=days;d++){let v=totals[name][d]||0;total+=v;html+=`<td>${v?String(v).replace(".",","):"–"}</td>`}html+=`<td class="total">${String(total).replace(".",",")}</td></tr>`}
+ html+="</tbody>";document.getElementById("grid").innerHTML=html;
+ document.getElementById("records").innerHTML=list.map(r=>`<div class="entry"><b>${r.date.split("-").reverse().join("/")}</b><p>${r.people.map(p=>`${p.name}: ${String(p.amount).replace(".",",")} yevmiye`).join(" · ")}</p><p class="muted">${r.vehicles.length?"Araç: "+r.vehicles.map(v=>v.name+" "+v.count).join(", "):"Araç kaydı yok"}</p><details><summary class="muted">Girilen metni gör</summary><p>${escapeHtml(r.raw)}</p></details><button class="danger" onclick="del(${r.id})">Kaydı sil</button></div>`).join("")||'<p class="muted">Bu ay henüz kayıt yok.</p>';
 }
-function escapeHTML(s){
-return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 render();
 </script>
 </body>

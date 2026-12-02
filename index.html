@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yevmiye Takip</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f4f8;color:#202938;font-family:Arial,sans-serif}
+header{background:#173b67;color:white;padding:22px}
+header h1{margin:0;font-size:25px}
+header p{margin:7px 0 0;color:#d8e6f5}
+main{max-width:750px;margin:auto;padding:16px}
+.card{background:white;padding:17px;border-radius:13px;margin-bottom:15px;box-shadow:0 2px 8px #0000000c}
+h2{font-size:18px;margin-top:0}
+label{display:block;font-size:14px;font-weight:bold;margin:12px 0 6px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #ccd3dd;border-radius:8px;font-size:16px;background:white}
+textarea{min-height:65px}
+button{border:0;border-radius:8px;padding:12px 16px;background:#1765ae;color:white;font-weight:bold;font-size:15px;cursor:pointer}
+button.delete{background:#c0392b;padding:8px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#eaf2fb;padding:15px;border-radius:10px}
+.stat strong{display:block;font-size:24px;color:#174e85;margin-top:5px}
+.entry{border:1px solid #ddd;padding:13px;border-radius:9px;margin-top:10px}
+.entry p{margin:6px 0;font-size:14px}
+.muted{color:#697586;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<h1>Yevmiye Takip</h1>
+<p>Günlük çalışma ve araç kayıtları</p>
+</header>
+<main>
+<div class="card">
+<h2>Genel Durum</h2>
+<div class="stats">
+<div class="stat">Toplam kayıt<strong id="total">0</strong></div>
+<div class="stat">Toplam kişi<strong id="people">0</strong></div>
+</div>
+</div>
+
+<div class="card">
+<h2>Yeni Yevmiye Ekle</h2>
+<label>Tarih</label>
+<input type="date" id="date">
+<label>Kişi sayısı</label>
+<input type="number" id="count" min="1" placeholder="Örn. 2">
+<label>Çalışma süresi (yevmiye)</label>
+<input type="number" id="duration" step="0.5" min="0" placeholder="Örn. 1.5">
+<label>Çalışan isimleri</label>
+<textarea id="names" placeholder="Örn. Şahin, Ali Yurt"></textarea>
+<label>Araç bilgisi</label>
+<select id="vehicle">
+<option>Genel araç</option>
+<option>Şahsi araç</option>
+</select>
+<label>Araç sahibi / araç adı</label>
+<input id="vehicleName" placeholder="Örn. Şahin">
+<label>Ulaşım bilgisi</label>
+<input id="transport" placeholder="Örn. Şahin 1 araba">
+<label>Açıklama</label>
+<textarea id="note" placeholder="İlave bilgiler..."></textarea>
+<button onclick="addEntry()" style="width:100%;margin-top:16px">+ Yevmiye Kaydet</button>
+</div>
+
+<div class="card">
+<h2>Kayıtlar</h2>
+<label>Aylık kayıtları filtrele</label>
+<input type="month" id="month" onchange="render()">
+<div id="entries"></div>
+</div>
+</main>
+
+<script>
+let records=JSON.parse(localStorage.getItem("yevmiyeRecords")||"[]");
+document.getElementById("date").value=new Date().toISOString().slice(0,10);
+document.getElementById("month").value=new Date().toISOString().slice(0,7);
+
+function addEntry(){
+const date=document.getElementById("date").value;
+const count=Number(document.getElementById("count").value);
+const duration=Number(document.getElementById("duration").value);
+if(!date||count<1||duration<=0){
+alert("Tarih, kişi sayısı ve çalışma süresini girin.");
+return;
+}
+records.unshift({
+id:Date.now(),
+date,count,duration,
+names:document.getElementById("names").value,
+vehicle:document.getElementById("vehicle").value,
+vehicleName:document.getElementById("vehicleName").value,
+transport:document.getElementById("transport").value,
+note:document.getElementById("note").value
+});
+save();
+document.getElementById("count").value="";
+document.getElementById("duration").value="";
+document.getElementById("names").value="";
+document.getElementById("vehicleName").value="";
+document.getElementById("transport").value="";
+document.getElementById("note").value="";
+}
+function save(){
+localStorage.setItem("yevmiyeRecords",JSON.stringify(records));
+render();
+}
+function removeEntry(id){
+if(confirm("Bu kaydı silmek istiyor musunuz?")){
+records=records.filter(r=>r.id!==id);
+save();
+}
+}
+function render(){
+let month=document.getElementById("month").value;
+let list=records.filter(r=>!month||r.date.startsWith(month));
+document.getElementById("total").textContent=list.length;
+document.getElementById("people").textContent=list.reduce((s,r)=>s+r.count,0);
+document.getElementById("entries").innerHTML=list.map(r=>`
+<div class="entry">
+<strong>${r.date}</strong>
+<p>${r.count} kişi · ${r.duration} yevmiye</p>
+<p><b>Çalışanlar:</b> ${escapeHTML(r.names)}</p>
+<p><b>Araç:</b> ${escapeHTML(r.vehicle)} - ${escapeHTML(r.vehicleName)}</p>
+<p><b>Ulaşım:</b> ${escapeHTML(r.transport)}</p>
+<p>${escapeHTML(r.note)}</p>
+<button class="delete" onclick="removeEntry(${r.id})">Sil</button>
+</div>`).join("")||'<p class="muted">Henüz kayıt yok.</p>';
+}
+function escapeHTML(s){
+return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+render();
+</script>
+</body>
+</html>

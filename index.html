@@ -55,7 +55,8 @@ input[type=month]{padding:10px;border:1px solid #ccd3dd;border-radius:8px}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const defaultWorkers=["Kemal","Musa Amca","Nuri Amca","Necdet","Abdullah","Cane Amca","Şahin","Sait Amca","Kazım Dayı","Kenan Dayı","Resul Dayı","Mehmet Abi","Diğer"];
+// Yeni kurulumda işçi listesi boş başlar.
+const defaultWorkers=[];
 function readJSON(key,fallback){try{const v=JSON.parse(localStorage.getItem(key));return v??fallback}catch(e){return fallback}}
 let workers=readJSON("yevmiyeWorkersV1",defaultWorkers.slice());
 let records=readJSON("yevmiyeRecordsV2",[]);
@@ -64,6 +65,15 @@ if(!Array.isArray(records))records=[];
 const today=new Date();
 $("month").value=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}`;
 function norm(s){return String(s??"").toLocaleLowerCase("tr-TR").normalize("NFC").trim().replace(/\s+/g," ")}
+// Önceki sürümün hazır isimlerini yalnızca bir kez listeden temizle.
+// Günlük kayıtlar ve bu isimlerle ilgili eski yevmiyeler silinmez.
+const workerListMigrationKey="yevmiyeEmptyWorkerListV1";
+if(localStorage.getItem(workerListMigrationKey)!=="done"){
+ const oldPresetNames=["Kemal","Musa Amca","Nuri Amca","Necdet","Abdullah","Cane Amca","Şahin","Sait Amca","Kazım Dayı","Kenan Dayı","Resul Dayı","Mehmet Abi","Diğer"];
+ workers=workers.filter(w=>!oldPresetNames.some(old=>norm(w)===norm(old)));
+ localStorage.setItem(workerListMigrationKey,"done");
+ localStorage.setItem("yevmiyeWorkersV1",JSON.stringify(workers));
+}
 // Eş anlamlı/önceki adlar aynı kişi anahtarına bağlanır.
 const specialAliases={
  "nuri":"nuri","nuri amca":"nuri","nuri dayi":"nuri","nurettin":"nuri",
@@ -74,7 +84,6 @@ const specialAliases={
 function personKey(name){
  let n=norm(name);
  if(specialAliases[n])return specialAliases[n];
- // Amca/Dayı/Abi gibi hitapları kişi kimliğinden çıkar; ilk adı esas al.
  n=n.replace(/\b(amca|dayi|dayı|abi|abla|bey|hanim|hanım)\b/g,"").trim().replace(/\s+/g," ");
  return n.split(" ")[0]||n;
 }
@@ -102,7 +111,7 @@ function removeWorker(name){
 }
 function renderWorkers(){
  $("workerList").replaceChildren();
- if(!workers.length){$("workerList").innerHTML='<p class="muted">Henüz işçi yok.</p>';return}
+ if(!workers.length){$("workerList").innerHTML='<p class="muted">Henüz işçi yok. Günlük kayıt alanına isim yazdığında otomatik eklenecek.</p>';return}
  for(const w of workers){
   const row=document.createElement("div");row.className="worker-row";
   const label=document.createElement("b");label.textContent=w;
@@ -122,7 +131,7 @@ function parseDate(text){
 function addFromText(){
  const raw=$("entryText").value.trim();if(!raw){message("feedback","Önce günlük kaydını yaz.","warn");return}
  const date=parseDate(raw);if(!date){message("feedback","Tarihi anlayamadım. Örneğin 02/12 şeklinde yaz.","warn");return}
- const lines=raw.split(/\n/).map(x=>x.trim()).filter(Boolean);let people=[],vehicles=[],unknown=[],groupAmount=1;
+ const lines=raw.split(/\n/).map(x=>x.trim()).filter(Boolean);let people=[],vehicles=[],groupAmount=1;
  for(const line of lines){const g=line.match(/^(\d+)\s*kişi(?:\s+tek)?(?:\s+(\d+(?:[.,]\d+)?))?$/i);if(g&&g[2])groupAmount=Number(g[2].replace(",","."))}
  for(let line of lines){
   if(/^\d{1,2}[./-]\d{1,2}/.test(line)||/^\d+\s*kişi/i.test(line))continue;
@@ -130,14 +139,17 @@ function addFromText(){
   if(/araç/i.test(line)){const v=line.match(/^(.+?)\s+(\d+)\s*araç/i);if(v){vehicles.push({name:personKey(v[1]),count:Number(v[2])});continue}}
   const match=line.match(/^(.+?)(?:\s+(\d+(?:[.,]\d+)?))?$/);if(!match)continue;
   const name=displayName(match[1]);if(!name||/^(toplam|açıklama)$/i.test(name))continue;
-  const key=personKey(name);const known=workers.some(w=>personKey(w)===key);
-  if(!known){unknown.push(name);continue}
+  const key=personKey(name);
+  // Yeni isim otomatik listeye eklenir; mevcut kişi eşleşiyorsa tekrar eklenmez.
+  if(!workers.some(w=>personKey(w)===key)){
+   workers.push(name);
+   saveWorkers();
+  }
   people.push({name:key,amount:match[2]?Number(match[2].replace(",",".")):groupAmount});
  }
- if(unknown.length){message("feedback","Şu isimleri tanıyamadım: "+unknown.join(", ")+". İşçi listesine ekle veya kayıtlı kişinin adını kullan.","warn");return}
  if(!people.length){message("feedback","Çalışan isimlerini ayrı satırlara yaz.","warn");return}
  const seen=new Set();for(const p of people){if(seen.has(p.name)){message("feedback",p.name+" aynı kayıtta iki kez yazılmış. Aynı kişiyi tek satırda yaz.","warn");return}seen.add(p.name)}
- records.unshift({id:Date.now(),date,people,vehicles,raw});saveRecords();$("entryText").value="";render();message("feedback","Kayıt eklendi. Aylık tablo güncellendi.");
+ records.unshift({id:Date.now(),date,people,vehicles,raw});saveRecords();$("entryText").value="";render();message("feedback","Kayıt eklendi. Yeni işçi isimleri listeye otomatik eklendi; aylık tablo güncellendi.");
 }
 function del(id){if(confirm("Bu günlük kayıt silinsin mi?")){records=records.filter(r=>r.id!==id);saveRecords();render()}}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}

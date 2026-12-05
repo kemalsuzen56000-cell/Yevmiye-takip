@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -6,133 +7,717 @@
 <meta name="theme-color" content="#173b67">
 <title>Yevmiye Takip</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#202938;font-family:Arial,sans-serif}
-header{background:#173b67;color:#fff;padding:22px 16px}header h1{margin:0;font-size:25px}header p{margin:7px 0 0;color:#d8e6f5}
-main{max-width:1100px;margin:auto;padding:15px}.card{background:#fff;padding:16px;border-radius:13px;margin-bottom:15px;box-shadow:0 2px 8px #0000000c}
-h2{font-size:18px;margin:0 0 12px}textarea,input,button{font:inherit}textarea{width:100%;min-height:170px;padding:13px;border:1px solid #ccd3dd;border-radius:9px;resize:vertical;font-size:16px;line-height:1.5}
-button{border:0;border-radius:8px;padding:12px 16px;background:#1765ae;color:white;font-weight:bold;font-size:15px;cursor:pointer;margin-top:10px}
-button.secondary{background:#e8eef5;color:#173b67}button.danger{background:#c0392b;padding:7px 10px;font-size:13px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{background:#eaf2fb;padding:13px;border-radius:10px}.stat strong{display:block;font-size:23px;color:#174e85;margin-top:5px}
-.muted{color:#697586;font-size:13px}.message{padding:11px;border-radius:8px;margin-top:10px;display:none}.ok{background:#e8f7ed;color:#176534}.warn{background:#fff5df;color:#805600}
-input[type=month]{padding:10px;border:1px solid #ccd3dd;border-radius:8px}
-.table-wrap{overflow:auto;border:1px solid #e0e5eb;border-radius:9px}table{border-collapse:collapse;min-width:100%;font-size:13px}th,td{padding:9px 8px;border-bottom:1px solid #e8ebef;text-align:center;white-space:nowrap}th{background:#edf2f7;position:sticky;top:0}td:first-child,th:first-child{position:sticky;left:0;background:#f8fafc;text-align:left;z-index:1;font-weight:bold}.total{font-weight:bold;background:#edf6ff}.records .entry{border:1px solid #e0e5eb;padding:12px;border-radius:9px;margin-top:9px}
-.entry p{margin:5px 0;font-size:14px}
-@media(max-width:600px){.stats{grid-template-columns:1fr 1fr}.stat:last-child{grid-column:span 2}header h1{font-size:22px}main{padding:10px}}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5f8;color:#202938;font-family:Arial,sans-serif}
+header{background:#173b67;color:white;padding:22px 16px}
+header h1{margin:0;font-size:25px}
+header p{margin:7px 0 0;color:#d8e6f5}
+main{max-width:1100px;margin:auto;padding:15px}
+.card{background:white;padding:16px;border-radius:13px;margin-bottom:15px;box-shadow:0 2px 8px #0000000c}
+h2{font-size:18px;margin:0 0 12px}
+textarea,input,button{font:inherit}
+textarea{width:100%;min-height:180px;padding:13px;border:1px solid #ccd3dd;border-radius:9px;resize:vertical;font-size:16px;line-height:1.5}
+input[type=month],input[type=search]{padding:11px;border:1px solid #ccd3dd;border-radius:8px;max-width:100%}
+button{border:0;border-radius:8px;padding:12px 16px;background:#1765ae;color:white;font-weight:bold;font-size:14px;cursor:pointer;margin:5px 3px 0 0}
+button.secondary{background:#e8eef5;color:#173b67}
+button.danger{background:#c0392b;padding:7px 10px;font-size:12px}
+button.small{padding:7px 10px;font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:#eaf2fb;padding:13px;border-radius:10px}
+.stat strong{display:block;font-size:24px;color:#174e85;margin-top:5px}
+.muted{color:#697586;font-size:13px}
+.message{padding:11px;border-radius:8px;margin-top:10px;display:none;white-space:pre-line}
+.ok{background:#e8f7ed;color:#176534}
+.warn{background:#fff5df;color:#805600}
+.table-wrap{overflow:auto;border:1px solid #e0e5eb;border-radius:9px}
+table{border-collapse:collapse;min-width:100%;font-size:13px}
+th,td{padding:9px 8px;border-bottom:1px solid #e8ebef;text-align:center;white-space:nowrap}
+th{background:#edf2f7;position:sticky;top:0;z-index:2}
+td:first-child,th:first-child{position:sticky;left:0;background:#f8fafc;text-align:left;z-index:1;font-weight:bold}
+.total{font-weight:bold;background:#edf6ff}
+.entry{border:1px solid #e0e5eb;padding:12px;border-radius:9px;margin-top:9px}
+.entry p{margin:6px 0;font-size:14px}
+.actions{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.actions button{margin:0}
+.section-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.section-tools input{flex:1;min-width:130px}
+@media(max-width:600px){
+ .stats{grid-template-columns:1fr 1fr}
+ .stat:last-child{grid-column:span 2}
+ header h1{font-size:22px}
+ main{padding:10px}
+}
+@media print{
+ header{background:white;color:black}
+ header p{color:black}
+ body{background:white}
+ .no-print,button{display:none!important}
+ .card{box-shadow:none;break-inside:avoid}
+ .table-wrap{overflow:visible}
+ table{font-size:10px}
+ th,td{padding:5px 3px}
+}
 </style>
 </head>
 <body>
-<header><h1>Yevmiye Takip</h1><p>Günlük yevmiye, araç ve kayıt takibi.</p></header>
+
+<header>
+<h1>Yevmiye Takip</h1>
+<p>Günlük yevmiye, araç ve kayıt takibi</p>
+</header>
+
 <main>
-<section class="card">
+
+<section class="card no-print">
 <h2>Günlük kayıt yaz</h2>
-<p class="muted">Örnek: tarih, “2 kişi tek”, isimler ve varsa araç bilgisi. Her isim varsayılan olarak 1 yevmiye alır. Farklıysa ismin yanına 0,5 veya 1,5 yaz.</p>
-<textarea id="entryText" placeholder="02/12 Çarşamba&#10;2 kişi tek&#10;Kemal&#10;Neco&#10;(Kemal 1 araç)"></textarea>
-<button id="addEntryBtn" type="button">Kaydı çözümle ve kaydet</button><div id="feedback" class="message"></div>
+<p class="muted">
+Örnek: 3 kişi tek, 3 kişi çift veya 3 kişi 2.5.
+İsimleri alt alta yaz. Kişiye özel yevmiye için ismin yanına sayı ekle.
+Araç için (Kemal 1 araç) yazman yeterli.
+</p>
+<textarea id="entryText" placeholder="04/12 Cuma&#10;3 kişi çift&#10;Kemal&#10;Necdet&#10;Şahin&#10;(Kemal 1 araç)"></textarea>
+<button id="addEntryBtn">Kaydı çözümle ve kaydet</button>
+<div id="feedback" class="message"></div>
 </section>
-<section class="card">
+
+<section class="card no-print">
 <h2>Yedekleme ve geri yükleme</h2>
-<p class="muted">Yevmiye ve araç kayıtlarını tek dosyada yedekleyebilirsin.</p>
-<button id="backupBtn" type="button">Yedek dosyasını indir</button>
+<p class="muted">Bütün yevmiye ve araç kayıtlarını tek dosyada saklayabilirsin.</p>
+<button id="backupBtn">Yedek dosyasını indir</button>
 <input id="backupFile" type="file" accept=".json,application/json" style="display:block;margin-top:14px">
-<button id="restoreBtn" class="secondary" type="button">Yedekten geri yükle</button><div id="backupFeedback" class="message"></div>
-<p class="muted">Geri yükleme mevcut kayıtların yerine yedekteki kayıtları koyar. Önce mevcut verilerini yedekle.</p>
+<button id="restoreBtn" class="secondary">Yedekten geri yükle</button>
+<div id="backupFeedback" class="message"></div>
+<p class="muted">Geri yükleme mevcut kayıtların yerine yedekteki kayıtları koyar.</p>
 </section>
-<section class="card"><h2>Genel durum</h2><div class="stats">
-<div class="stat">Bu ay toplam yevmiye<strong id="monthTotal">0</strong></div><div class="stat">Çalışan kişi<strong id="peopleTotal">0</strong></div><div class="stat">Günlük kayıt<strong id="recordTotal">0</strong></div>
-</div></section>
-<section class="card"><h2>Aylık çalışma tablosu</h2><label class="muted" for="month">Ay seç</label><br><input type="month" id="month"><div class="table-wrap" style="margin-top:12px"><table id="grid"></table></div><p class="muted">Tabloyu sağa-sola kaydırarak günleri görebilirsin.</p></section>
-<section class="card"><h2>Araç takip tablosu</h2><p class="muted">Bu bölüm yevmiye tablosundan ayrıdır.</p><div class="table-wrap"><table id="vehicleGrid"></table></div><div id="vehicleRecords" class="records" style="margin-top:12px"></div></section>
-<section class="card records"><h2>Günlük kayıtlar</h2><div id="records"></div></section>
+
+<section class="card">
+<h2>Genel durum</h2>
+<div class="stats">
+<div class="stat">Toplam yevmiye<strong id="monthTotal">0</strong></div>
+<div class="stat">Çalışan kişi<strong id="peopleTotal">0</strong></div>
+<div class="stat">Çalışma günü<strong id="recordTotal">0</strong></div>
+</div>
+</section>
+
+<section class="card">
+<h2>Aylık çalışma tablosu</h2>
+<label class="muted" for="month">Ay seç</label><br>
+<input type="month" id="month">
+<div class="table-wrap" style="margin-top:12px">
+<table id="grid"></table>
+</div>
+<p class="muted">Günleri görmek için tabloyu sağa sola kaydır.</p>
+</section>
+
+<section class="card">
+<h2>Araç takip tablosu</h2>
+<p class="muted">Araç sayıları yevmiyeden bağımsız hesaplanır.</p>
+<div class="table-wrap">
+<table id="vehicleGrid"></table>
+</div>
+<div id="vehicleRecords"></div>
+</section>
+
+<section class="card">
+<h2>Günlük kayıtlar</h2>
+<div class="section-tools no-print">
+<input type="search" id="recordSearch" placeholder="İsim veya tarih ara...">
+</div>
+<div id="records"></div>
+</section>
+
+<section class="card no-print">
+<h2>Raporlar</h2>
+<p class="muted">Seçili ayın tablolarını yazdırabilir veya Excel ile açılabilen CSV dosyası olarak indirebilirsin.</p>
+<button id="printBtn">PDF / Yazdır</button>
+<button id="excelBtn" class="secondary">Excel raporu indir</button>
+</section>
+
 </main>
+
 <script>
 "use strict";
+
 const $=id=>document.getElementById(id);
-function readJSON(key,fallback){try{const v=JSON.parse(localStorage.getItem(key));return v??fallback}catch(e){return fallback}}
+
+function readJSON(key,fallback){
+ try{
+  const v=JSON.parse(localStorage.getItem(key));
+  return v??fallback;
+ }catch(e){return fallback}
+}
+
 let records=readJSON("yevmiyeRecordsV2",[]);
 if(!Array.isArray(records))records=[];
+
 const today=new Date();
-$("month").value=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}`;
-function norm(s){return String(s??"").toLocaleLowerCase("tr-TR").normalize("NFC").trim().replace(/\s+/g," ")}
-// Eş anlamlı/önceki adlar aynı kişi anahtarına bağlanır.
+
+$("month").value=
+ `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}`;
+
+function norm(s){
+ return String(s??"")
+ .toLocaleLowerCase("tr-TR")
+ .normalize("NFC")
+ .trim()
+ .replace(/\s+/g," ");
+}
+
+// Bilinen isim eşleştirmeleri
 const specialAliases={
- "nuri":"nuri","nuri amca":"nuri","nuri dayi":"nuri","nurettin":"nuri",
- "mehmet":"mehmet","mehmet mus":"mehmet","mehmet muş":"mehmet","mehmet abi":"mehmet",
- "neco":"necdet","necdet":"necdet",
- "musa":"musa","musa amca":"musa","musa dayi":"musa","babam":"musa"
+ "nuri":"nuri",
+ "nuri amca":"nuri",
+ "nuri dayi":"nuri",
+ "nuri dayı":"nuri",
+ "nurettin":"nuri",
+ "mehmet":"mehmet",
+ "mehmet mus":"mehmet",
+ "mehmet muş":"mehmet",
+ "mehmet abi":"mehmet",
+ "neco":"necdet",
+ "necdet":"necdet",
+ "musa":"musa",
+ "musa amca":"musa",
+ "musa dayi":"musa",
+ "babam":"musa"
 };
+
 function personKey(name){
  let n=norm(name);
  if(specialAliases[n])return specialAliases[n];
- n=n.replace(/\b(amca|dayi|dayı|abi|abla|bey|hanim|hanım)\b/g,"").trim().replace(/\s+/g," ");
- return n.split(" ")[0]||n;
+
+ n=n.replace(/\b(amca|dayi|dayı|abi|abla|bey|hanim|hanım)\b/g,"")
+ .trim().replace(/\s+/g," ");
+
+ // Farklı kişilerin soyadlarını koru.
+ return n;
 }
-function displayName(name){return String(name??"").trim().replace(/\s+/g," ")}
-function saveRecords(){localStorage.setItem("yevmiyeRecordsV2",JSON.stringify(records))}
-function message(id,msg,type="ok"){const el=$(id);el.textContent=msg;el.className="message "+type;el.style.display="block"}
+
+function displayName(name){
+ return String(name??"").trim().replace(/\s+/g," ");
+}
+
+function saveRecords(){
+ localStorage.setItem("yevmiyeRecordsV2",JSON.stringify(records));
+}
+
+function message(id,msg,type="ok"){
+ const el=$(id);
+ el.textContent=msg;
+ el.className="message "+type;
+ el.style.display="block";
+}
+
 function parseDate(text){
  const m=text.match(/(?:^|\n)\s*(\d{1,2})[./-](\d{1,2})(?:[./-](\d{2,4}))?/);
- if(!m)return null;let year=m[3]?Number(m[3]):today.getFullYear();if(year<100)year+=2000;
+ if(!m)return null;
+
+ let year=m[3]?Number(m[3]):today.getFullYear();
+ if(year<100)year+=2000;
+
  const d=new Date(year,Number(m[2])-1,Number(m[1]));
- if(d.getDate()!==Number(m[1])||d.getMonth()!==Number(m[2])-1)return null;
+
+ if(d.getDate()!==Number(m[1]) ||
+ d.getMonth()!==Number(m[2])-1)return null;
+
  return `${year}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 }
-function addFromText(){
- const raw=$("entryText").value.trim();if(!raw){message("feedback","Önce günlük kaydını yaz.","warn");return}
- const date=parseDate(raw);if(!date){message("feedback","Tarihi anlayamadım. Örneğin 02/12 şeklinde yaz.","warn");return}
- const lines=raw.split(/\n/).map(x=>x.trim()).filter(Boolean);let people=[],vehicles=[],groupAmount=1;
- for(const line of lines){const g=line.match(/^(\d+)\s*kişi(?:\s+tek)?(?:\s+(\d+(?:[.,]\d+)?))?$/i);if(g&&g[2])groupAmount=Number(g[2].replace(",","."))}
- for(let line of lines){
-  if(/^\d{1,2}[./-]\d{1,2}/.test(line)||/^\d+\s*kişi/i.test(line))continue;
-  const vehicleLine=line.match(/^\((.+)\)$/);if(vehicleLine){const v=vehicleLine[1].match(/^(.+?)\s+(\d+)\s*araç/i);if(v)vehicles.push({name:personKey(v[1]),count:Number(v[2])});continue}
-  if(/araç/i.test(line)){const v=line.match(/^(.+?)\s+(\d+)\s*araç/i);if(v){vehicles.push({name:personKey(v[1]),count:Number(v[2])});continue}}
-  const match=line.match(/^(.+?)(?:\s+(\d+(?:[.,]\d+)?))?$/);if(!match)continue;
-  const name=displayName(match[1]);if(!name||/^(toplam|açıklama)$/i.test(name))continue;
-  const key=personKey(name);
-  people.push({name:key,amount:match[2]?Number(match[2].replace(",",".")):groupAmount});
+
+// Tek, çift veya sayısal yevmiye miktarı
+function parseAmount(value){
+ const v=norm(value).replace(",",".");
+ if(v==="tek")return 1;
+ if(v==="çift" || v==="cift")return 2;
+
+ if(/^\d+(?:\.\d+)?$/.test(v)){
+  const n=Number(v);
+  if(Number.isFinite(n)&&n>0&&n<=100)return n;
  }
- if(!people.length){message("feedback","Çalışan isimlerini ayrı satırlara yaz.","warn");return}
- const seen=new Set();for(const p of people){if(seen.has(p.name)){message("feedback",p.name+" aynı kayıtta iki kez yazılmış. Aynı kişiyi tek satırda yaz.","warn");return}seen.add(p.name)}
- records.unshift({id:Date.now(),date,people,vehicles,raw});saveRecords();$("entryText").value="";render();message("feedback","Kayıt eklendi. Yevmiye, araç ve günlük kayıt tabloları güncellendi.");
+ return null;
 }
-function del(id){if(confirm("Bu günlük kayıt silinsin mi?")){records=records.filter(r=>r.id!==id);saveRecords();render()}}
-function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+// Günlük metni çözümle
+function parseEntry(raw){
+ const date=parseDate(raw);
+ if(!date)return {error:"Tarihi anlayamadım. Örneğin 04/12 şeklinde yaz."};
+
+ const lines=raw.split(/\n/).map(x=>x.trim()).filter(Boolean);
+
+ let people=[];
+ let vehicles=[];
+ let groupAmount=1;
+ let expectedCount=null;
+
+ for(const line of lines){
+  const g=line.match(/^(\d+)\s*kişi(?:\s+(.+))?$/i);
+
+  if(g){
+   expectedCount=Number(g[1]);
+
+   if(g[2]){
+    const amount=parseAmount(g[2]);
+    if(amount===null){
+     return {error:"Grup yevmiye miktarını anlayamadım: "+line};
+    }
+    groupAmount=amount;
+   }
+  }
+ }
+
+ for(let line of lines){
+
+  // Tarih satırını atla
+  if(/^\d{1,2}[./-]\d{1,2}/.test(line))continue;
+
+  // Kişi sayısı ve grup yevmiye satırını atla
+  if(/^\d+\s*kişi/i.test(line))continue;
+
+  // Parantezli veya parantezsiz araç kaydı
+  const vehicleLine=line.match(/^\(?\s*(?:ulaşım\s+)?(.+?)\s+(\d+)\s*araç\s*\)?$/i);
+
+  if(vehicleLine){
+   const vehicleName=displayName(vehicleLine[1]);
+   const count=Number(vehicleLine[2]);
+
+   if(!vehicleName || count<=0){
+    return {error:"Araç kaydı hatalı: "+line};
+   }
+
+   vehicles.push({
+    name:personKey(vehicleName),
+    count
+   });
+   continue;
+  }
+
+  // Araç kelimesi var ama format hatalı
+  if(/araç/i.test(line)){
+   return {error:"Araç satırını anlayamadım: "+line};
+  }
+
+  // Kişi adı ve varsa özel yevmiye miktarı
+  const match=line.match(/^(.+?)(?:\s+(\d+(?:[.,]\d+)?))?$/);
+
+  if(!match)continue;
+
+  const name=displayName(match[1]);
+
+  if(!name || /^(toplam|açıklama)$/i.test(name))continue;
+
+  const amount=match[2]
+   ?parseAmount(match[2])
+   :groupAmount;
+
+  if(amount===null){
+   return {error:name+" için yevmiye miktarı hatalı."};
+  }
+
+  people.push({
+   name:personKey(name),
+   amount
+  });
+ }
+
+ if(!people.length){
+  return {error:"Çalışan isimlerini ayrı satırlara yaz."};
+ }
+
+ if(expectedCount!==null && people.length!==expectedCount){
+  return {
+   error:`Kişi sayısı uyuşmuyor!\n${expectedCount} kişi yazdın ama ${people.length} isim buldum.`
+  };
+ }
+
+ const seen=new Set();
+
+ for(const p of people){
+  if(seen.has(p.name)){
+   return {error:p.name+" aynı kayıtta iki kez yazılmış."};
+  }
+  seen.add(p.name);
+ }
+
+ return {
+  date,
+  people,
+  vehicles,
+  raw
+ };
+}
+
+function addFromText(){
+ const raw=$("entryText").value.trim();
+
+ if(!raw){
+  message("feedback","Önce günlük kaydını yaz.","warn");
+  return;
+ }
+
+ const result=parseEntry(raw);
+
+ if(result.error){
+  message("feedback",result.error,"warn");
+  return;
+ }
+
+ records.unshift({
+  id:Date.now(),
+  ...result
+ });
+
+ saveRecords();
+ $("entryText").value="";
+ render();
+
+ message("feedback","Kayıt başarıyla eklendi. Yevmiye ve araç tabloları güncellendi.");
+}
+
+// Kayıt düzenleme
+function editRecord(id){
+ const r=records.find(x=>Number(x.id)===Number(id));
+ if(!r)return;
+
+ const updated=prompt("Günlük kaydı düzenle:",r.raw||"");
+ if(updated===null)return;
+
+ const result=parseEntry(updated.trim());
+
+ if(result.error){
+  alert(result.error);
+  return;
+ }
+
+ r.date=result.date;
+ r.people=result.people;
+ r.vehicles=result.vehicles;
+ r.raw=result.raw;
+
+ saveRecords();
+ render();
+ message("feedback","Kayıt güncellendi.");
+}
+
+// Kayıt silme
+function del(id){
+ if(!confirm("Bu günlük kayıt silinsin mi?"))return;
+
+ records=records.filter(r=>Number(r.id)!==Number(id));
+ saveRecords();
+ render();
+}
+
+function escapeHtml(s){
+ return String(s).replace(/[&<>"']/g,c=>({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
+ }[c]));
+}
+
+function fmt(n){
+ return Number(n||0).toLocaleString("tr-TR");
+}
+
 function render(){
- const month=$("month").value;const list=records.filter(r=>String(r.date||"").startsWith(month));const days=month?new Date(Number(month.slice(0,4)),Number(month.slice(5,7)),0).getDate():31;
- const totals={};let sum=0;const active=new Set();
- for(const r of list)for(const p of r.people||[]){const key=personKey(p.name);totals[key]??={};const day=Number(r.date.slice(8,10));totals[key][day]=(totals[key][day]||0)+Number(p.amount||0);sum+=Number(p.amount||0);active.add(key)}
- $("monthTotal").textContent=sum.toLocaleString("tr-TR");$("peopleTotal").textContent=active.size;$("recordTotal").textContent=list.length;
- let html="<thead><tr><th>Çalışan</th>";for(let d=1;d<=days;d++)html+=`<th>${d}</th>`;html+="<th>Toplam</th></tr></thead><tbody>";
+ const month=$("month").value;
+ const search=norm($("recordSearch").value);
+
+ const list=records.filter(r=>String(r.date||"").startsWith(month));
+
+ const days=month
+ ?new Date(Number(month.slice(0,4)),Number(month.slice(5,7)),0).getDate()
+ :31;
+
+ const totals={};
+ let sum=0;
+ const active=new Set();
+ const workingDays=new Set();
+
+ for(const r of list){
+  if(r.people?.length)workingDays.add(r.date);
+
+  for(const p of r.people||[]){
+   const key=personKey(p.name);
+   totals[key]??={};
+
+   const day=Number(r.date.slice(8,10));
+   const amount=Number(p.amount||0);
+
+   totals[key][day]=(totals[key][day]||0)+amount;
+   sum+=amount;
+   active.add(key);
+  }
+ }
+
+ $("monthTotal").textContent=fmt(sum);
+ $("peopleTotal").textContent=active.size;
+ $("recordTotal").textContent=workingDays.size;
+
+ // Yevmiye tablosu
+ let html="<thead><tr><th>Çalışan</th>";
+
+ for(let d=1;d<=days;d++)html+=`<th>${d}</th>`;
+
+ html+="<th>Toplam</th></tr></thead><tbody>";
+
  const names=Object.keys(totals).sort((a,b)=>a.localeCompare(b,"tr"));
- for(const key of names){if(!totals[key])continue;let total=0;html+=`<tr><td>${escapeHtml(key)}</td>`;for(let d=1;d<=days;d++){const v=totals[key][d]||0;total+=v;html+=`<td>${v?String(v).replace(".",","):"–"}</td>`}html+=`<td class="total">${String(total).replace(".",",")}</td></tr>`}
+
+ for(const key of names){
+  let total=0;
+  html+=`<tr><td>${escapeHtml(key)}</td>`;
+
+  for(let d=1;d<=days;d++){
+   const v=totals[key][d]||0;
+   total+=v;
+   html+=`<td>${v?fmt(v):"–"}</td>`;
+  }
+
+  html+=`<td class="total">${fmt(total)}</td></tr>`;
+ }
+
  $("grid").innerHTML=html+"</tbody>";
+
+ // Araç tablosu
  const vehicleTotals={};
- for(const r of list)for(const v of r.vehicles||[]){const key=personKey(v.name);vehicleTotals[key]??={};const day=Number(r.date.slice(8,10));vehicleTotals[key][day]=(vehicleTotals[key][day]||0)+Number(v.count||0)}
+
+ for(const r of list){
+  for(const v of r.vehicles||[]){
+   const key=personKey(v.name);
+   vehicleTotals[key]??={};
+
+   const day=Number(r.date.slice(8,10));
+
+   vehicleTotals[key][day]=
+    (vehicleTotals[key][day]||0)+Number(v.count||0);
+  }
+ }
+
  const vehicleNames=Object.keys(vehicleTotals).sort((a,b)=>a.localeCompare(b,"tr"));
- let vh="<thead><tr><th>Araç sahibi</th>";for(let d=1;d<=days;d++)vh+=`<th>${d}</th>`;vh+="<th>Toplam araç</th></tr></thead><tbody>";
- for(const name of vehicleNames){let total=0;vh+=`<tr><td>${escapeHtml(name)}</td>`;for(let d=1;d<=days;d++){const v=vehicleTotals[name][d]||0;total+=v;vh+=`<td>${v||"–"}</td>`}vh+=`<td class="total">${total}</td></tr>`}
- $("vehicleGrid").innerHTML=vehicleNames.length?vh+"</tbody>":'<tbody><tr><td>Bu ay araç kaydı yok.</td></tr></tbody>';
- $("vehicleRecords").innerHTML=list.filter(r=>(r.vehicles||[]).length).map(r=>`<div class="entry"><b>${r.date.split("-").reverse().join("/")}</b><p>${r.vehicles.map(v=>`${escapeHtml(personKey(v.name))}: ${v.count} araç`).join(" · ")}</p></div>`).join("")||'<p class="muted">Bu ay henüz araç kaydı yok.</p>';
- $("records").innerHTML=list.map(r=>`<div class="entry"><b>${r.date.split("-").reverse().join("/")}</b><p>${(r.people||[]).map(p=>`${escapeHtml(personKey(p.name))}: ${String(p.amount).replace(".",",")} yevmiye`).join(" · ")}</p><p class="muted">${(r.vehicles||[]).length?"Araç: "+r.vehicles.map(v=>escapeHtml(personKey(v.name))+" "+v.count).join(", "):"Araç kaydı yok"}</p><details><summary class="muted">Girilen metni gör</summary><p>${escapeHtml(r.raw||"")}</p></details><button class="danger delete-record" data-id="${r.id}" type="button">Kaydı sil</button></div>`).join("")||'<p class="muted">Bu ay henüz kayıt yok.</p>';
+
+ let vh="<thead><tr><th>Araç sahibi</th>";
+
+ for(let d=1;d<=days;d++)vh+=`<th>${d}</th>`;
+
+ vh+="<th>Toplam araç</th></tr></thead><tbody>";
+
+ for(const name of vehicleNames){
+  let total=0;
+  vh+=`<tr><td>${escapeHtml(name)}</td>`;
+
+  for(let d=1;d<=days;d++){
+   const v=vehicleTotals[name][d]||0;
+   total+=v;
+   vh+=`<td>${v||"–"}</td>`;
+  }
+
+  vh+=`<td class="total">${total}</td></tr>`;
+ }
+
+ $("vehicleGrid").innerHTML=vehicleNames.length
+ ?vh+"</tbody>"
+ :'<tbody><tr><td>Bu ay araç kaydı yok.</td></tr></tbody>';
+
+ // Araç günlük kayıtları
+ $("vehicleRecords").innerHTML=list
+ .filter(r=>(r.vehicles||[]).length)
+ .map(r=>`
+  <div class="entry">
+   <b>${r.date.split("-").reverse().join("/")}</b>
+   <p>${r.vehicles.map(v=>
+    `${escapeHtml(v.name)}: ${v.count} araç`
+   ).join(" · ")}</p>
+  </div>
+ `).join("")||'<p class="muted">Bu ay henüz araç kaydı yok.</p>';
+
+ // Günlük kayıtlar
+ const visible=list.filter(r=>{
+  if(!search)return true;
+
+  const text=[
+   r.date,
+   r.raw,
+   ...(r.people||[]).map(p=>p.name),
+   ...(r.vehicles||[]).map(v=>v.name)
+  ].join(" ");
+
+  return norm(text).includes(search);
+ });
+
+ $("records").innerHTML=visible.map(r=>`
+  <div class="entry">
+   <b>${r.date.split("-").reverse().join("/")}</b>
+
+   <p><b>Yevmiyeler:</b>
+   ${(r.people||[]).map(p=>
+    `${escapeHtml(p.name)}: ${fmt(p.amount)} yevmiye`
+   ).join(" · ")}</p>
+
+   <p><b>Araçlar:</b>
+   ${(r.vehicles||[]).length
+    ?r.vehicles.map(v=>
+     `${escapeHtml(v.name)}: ${v.count} araç`
+    ).join(" · ")
+    :"Araç kaydı yok"}
+   </p>
+
+   <details>
+    <summary class="muted">Girilen metni gör</summary>
+    <p>${escapeHtml(r.raw||"")}</p>
+   </details>
+
+   <div class="actions no-print">
+    <button class="small edit-record" data-id="${r.id}">Düzenle</button>
+    <button class="danger delete-record" data-id="${r.id}">Sil</button>
+   </div>
+  </div>
+ `).join("")||'<p class="muted">Bu ay henüz kayıt yok.</p>';
 }
-function backupMessage(msg,type="ok"){message("backupFeedback",msg,type)}
+
+// Yedekleme
+function backupMessage(msg,type="ok"){
+ message("backupFeedback",msg,type);
+}
+
 function downloadBackup(){
- const payload={app:"Yevmiye Takip",version:3,createdAt:new Date().toISOString(),records};
- const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="yevmiye-yedek-"+new Date().toISOString().slice(0,10)+".json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);backupMessage("Yedek dosyan indirildi.");
+ const payload={
+  app:"Yevmiye Takip",
+  version:4,
+  createdAt:new Date().toISOString(),
+  records
+ };
+
+ const blob=new Blob(
+  [JSON.stringify(payload,null,2)],
+  {type:"application/json"}
+ );
+
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+
+ a.href=url;
+ a.download="yevmiye-yedek-"+today.toISOString().slice(0,10)+".json";
+
+ document.body.append(a);
+ a.click();
+ a.remove();
+
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+
+ backupMessage("Yedek dosyan indirildi.");
 }
+
 async function restoreBackup(){
- const file=$("backupFile").files[0];if(!file){backupMessage("Önce yedek JSON dosyasını seç.","warn");return}
- try{const data=JSON.parse(await file.text());if(!data||data.app!=="Yevmiye Takip"||!Array.isArray(data.records)){backupMessage("Bu dosya geçerli bir Yevmiye Takip yedeği değil.","warn");return}
- const valid=data.records.every(r=>r&&typeof r.date==="string"&&Array.isArray(r.people)&&Array.isArray(r.vehicles||[]));if(!valid){backupMessage("Yedek dosyanın içeriği hatalı.","warn");return}
- if(!confirm("Mevcut kayıtların yerine yedekteki kayıtlar yüklenecek. Devam edilsin mi?"))return;
- records=data.records;saveRecords();render();backupMessage("Yedek başarıyla geri yüklendi.");
- }catch(e){backupMessage("Dosya okunamadı. Doğru yedek dosyasını seç.","warn")}
+ const file=$("backupFile").files[0];
+
+ if(!file){
+  backupMessage("Önce yedek JSON dosyasını seç.","warn");
+  return;
+ }
+
+ try{
+  const data=JSON.parse(await file.text());
+
+  if(!data ||
+  data.app!=="Yevmiye Takip" ||
+  !Array.isArray(data.records)){
+   backupMessage("Bu dosya geçerli bir Yevmiye Takip yedeği değil.","warn");
+   return;
+  }
+
+  const valid=data.records.every(r=>
+   r &&
+   typeof r.date==="string" &&
+   /^\d{4}-\d{2}-\d{2}$/.test(r.date) &&
+   Array.isArray(r.people) &&
+   Array.isArray(r.vehicles||[]) &&
+   r.people.every(p=>p && typeof p.name==="string" && Number.isFinite(Number(p.amount))) &&
+   (r.vehicles||[]).every(v=>v && typeof v.name==="string" && Number.isFinite(Number(v.count)))
+  );
+
+  if(!valid){
+   backupMessage("Yedek dosyanın içeriği hatalı.","warn");
+   return;
+  }
+
+  if(!confirm("Mevcut kayıtların yerine yedekteki kayıtlar yüklenecek. Devam edilsin mi?"))return;
+
+  records=data.records;
+  saveRecords();
+  render();
+
+  backupMessage("Yedek başarıyla geri yüklendi.");
+
+ }catch(e){
+  backupMessage("Dosya okunamadı. Doğru yedek dosyasını seç.","warn");
+ }
 }
+
+// Excel ile açılabilen CSV raporu
+function exportExcel(){
+ const month=$("month").value;
+ const list=records.filter(r=>String(r.date||"").startsWith(month));
+
+ const rows=[
+  ["Tarih","Çalışan","Yevmiye","Araç sahibi","Araç sayısı"]
+ ];
+
+ for(const r of list){
+  const people=r.people||[];
+  const vehicles=r.vehicles||[];
+  const count=Math.max(people.length,vehicles.length,1);
+
+  for(let i=0;i<count;i++){
+   const p=people[i];
+   const v=vehicles[i];
+
+   rows.push([
+    r.date,
+    p?.name||"",
+    p?.amount??"",
+    v?.name||"",
+    v?.count??""
+   ]);
+  }
+ }
+
+ const csv="\uFEFF"+rows.map(row=>
+  row.map(value=>'"'+String(value).replace(/"/g,'""')+'"').join(";")
+ ).join("\r\n");
+
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+
+ a.href=url;
+ a.download="yevmiye-raporu-"+month+".csv";
+ document.body.append(a);
+ a.click();
+ a.remove();
+
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+// Olaylar
 $("addEntryBtn").addEventListener("click",addFromText);
 $("month").addEventListener("change",render);
+$("recordSearch").addEventListener("input",render);
 $("backupBtn").addEventListener("click",downloadBackup);
 $("restoreBtn").addEventListener("click",restoreBackup);
-$("records").addEventListener("click",e=>{const btn=e.target.closest(".delete-record");if(btn)del(Number(btn.dataset.id))});
+$("printBtn").addEventListener("click",()=>window.print());
+$("excelBtn").addEventListener("click",exportExcel);
+
+$("records").addEventListener("click",e=>{
+ const delBtn=e.target.closest(".delete-record");
+ const editBtn=e.target.closest(".edit-record");
+
+ if(delBtn)del(Number(delBtn.dataset.id));
+ if(editBtn)editRecord(Number(editBtn.dataset.id));
+});
+
 render();
 </script>
+
 </body>
 </html>

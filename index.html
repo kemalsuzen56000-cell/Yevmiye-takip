@@ -73,9 +73,9 @@ td:first-child,th:first-child{position:sticky;left:0;background:#f8fafc;text-ali
 <p class="muted">
 Örnek: 3 kişi tek, 3 kişi çift veya 3 kişi 2.5.
 İsimleri alt alta yaz. Kişiye özel yevmiye için ismin yanına sayı ekle.
-Araç için (Kemal 1 araç) yazman yeterli.
+Araç için (Kemal 1 araç) veya (Kemal 1 araba) yazabilirsin.
 </p>
-<textarea id="entryText" placeholder="04/12 Cuma&#10;3 kişi çift&#10;Kemal&#10;Necdet&#10;Şahin&#10;(Kemal 1 araç)"></textarea>
+<textarea id="entryText" placeholder="01/12 Salı&#10;8 kişi çift&#10;Necdet&#10;Kemal&#10;Abdullah&#10;Nurettin&#10;Cane&#10;Şahin&#10;Mehmet Muş&#10;Sait&#10;(Ulaşım Kemal 2 araba)&#10;(Ulaşım Necdet 2 araba)"></textarea>
 <button id="addEntryBtn">Kaydı çözümle ve kaydet</button>
 <div id="feedback" class="message"></div>
 </section>
@@ -163,7 +163,6 @@ function norm(s){
  .replace(/\s+/g," ");
 }
 
-// Bilinen isim eşleştirmeleri
 const specialAliases={
  "nuri":"nuri",
  "nuri amca":"nuri",
@@ -189,7 +188,6 @@ function personKey(name){
  n=n.replace(/\b(amca|dayi|dayı|abi|abla|bey|hanim|hanım)\b/g,"")
  .trim().replace(/\s+/g," ");
 
- // Farklı kişilerin soyadlarını koru.
  return n;
 }
 
@@ -223,7 +221,6 @@ function parseDate(text){
  return `${year}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 }
 
-// Tek, çift veya sayısal yevmiye miktarı
 function parseAmount(value){
  const v=norm(value).replace(",",".");
  if(v==="tek")return 1;
@@ -236,7 +233,13 @@ function parseAmount(value){
  return null;
 }
 
-// Günlük metni çözümle
+// Araç satırlarında hem araç hem araba kabul edilir.
+function parseVehicleLine(line){
+ return line.match(
+  /^\(?\s*(?:ulaşım\s+)?(.+?)\s+(\d+)\s*(?:araç|araba)\s*\)?$/i
+ );
+}
+
 function parseEntry(raw){
  const date=parseDate(raw);
  if(!date)return {error:"Tarihi anlayamadım. Örneğin 04/12 şeklinde yaz."};
@@ -266,14 +269,12 @@ function parseEntry(raw){
 
  for(let line of lines){
 
-  // Tarih satırını atla
   if(/^\d{1,2}[./-]\d{1,2}/.test(line))continue;
 
-  // Kişi sayısı ve grup yevmiye satırını atla
   if(/^\d+\s*kişi/i.test(line))continue;
 
-  // Parantezli veya parantezsiz araç kaydı
-  const vehicleLine=line.match(/^\(?\s*(?:ulaşım\s+)?(.+?)\s+(\d+)\s*araç\s*\)?$/i);
+  // Önce araç/araba satırını kontrol et.
+  const vehicleLine=parseVehicleLine(line);
 
   if(vehicleLine){
    const vehicleName=displayName(vehicleLine[1]);
@@ -290,12 +291,11 @@ function parseEntry(raw){
    continue;
   }
 
-  // Araç kelimesi var ama format hatalı
-  if(/araç/i.test(line)){
+  // Araç/araba kelimesi içeriyor ama doğru formatta değilse uyar.
+  if(/\b(?:araç|araba)\b/i.test(line)){
    return {error:"Araç satırını anlayamadım: "+line};
   }
 
-  // Kişi adı ve varsa özel yevmiye miktarı
   const match=line.match(/^(.+?)(?:\s+(\d+(?:[.,]\d+)?))?$/);
 
   if(!match)continue;
@@ -372,7 +372,6 @@ function addFromText(){
  message("feedback","Kayıt başarıyla eklendi. Yevmiye ve araç tabloları güncellendi.");
 }
 
-// Kayıt düzenleme
 function editRecord(id){
  const r=records.find(x=>Number(x.id)===Number(id));
  if(!r)return;
@@ -397,7 +396,6 @@ function editRecord(id){
  message("feedback","Kayıt güncellendi.");
 }
 
-// Kayıt silme
 function del(id){
  if(!confirm("Bu günlük kayıt silinsin mi?"))return;
 
@@ -455,7 +453,6 @@ function render(){
  $("peopleTotal").textContent=active.size;
  $("recordTotal").textContent=workingDays.size;
 
- // Yevmiye tablosu
  let html="<thead><tr><th>Çalışan</th>";
 
  for(let d=1;d<=days;d++)html+=`<th>${d}</th>`;
@@ -479,7 +476,6 @@ function render(){
 
  $("grid").innerHTML=html+"</tbody>";
 
- // Araç tablosu
  const vehicleTotals={};
 
  for(const r of list){
@@ -519,7 +515,6 @@ function render(){
  ?vh+"</tbody>"
  :'<tbody><tr><td>Bu ay araç kaydı yok.</td></tr></tbody>';
 
- // Araç günlük kayıtları
  $("vehicleRecords").innerHTML=list
  .filter(r=>(r.vehicles||[]).length)
  .map(r=>`
@@ -531,7 +526,6 @@ function render(){
   </div>
  `).join("")||'<p class="muted">Bu ay henüz araç kaydı yok.</p>';
 
- // Günlük kayıtlar
  const visible=list.filter(r=>{
   if(!search)return true;
 
@@ -575,7 +569,6 @@ function render(){
  `).join("")||'<p class="muted">Bu ay henüz kayıt yok.</p>';
 }
 
-// Yedekleme
 function backupMessage(msg,type="ok"){
  message("backupFeedback",msg,type);
 }
@@ -654,7 +647,6 @@ async function restoreBackup(){
  }
 }
 
-// Excel ile açılabilen CSV raporu
 function exportExcel(){
  const month=$("month").value;
  const list=records.filter(r=>String(r.date||"").startsWith(month));
@@ -699,7 +691,6 @@ function exportExcel(){
  setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 
-// Olaylar
 $("addEntryBtn").addEventListener("click",addFromText);
 $("month").addEventListener("change",render);
 $("recordSearch").addEventListener("input",render);

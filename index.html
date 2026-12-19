@@ -84,6 +84,7 @@ td:first-child,th:first-child{position:sticky;left:0;background:#f8fafc;text-ali
  <div id="cloudFeedback" class="message"></div>
 </section>
 
+<div id="appContent" style="display:none">
 <section class="card no-print">
 <h2>Günlük kayıt yaz</h2>
 <p class="muted">
@@ -148,6 +149,7 @@ Araç için (Kemal 1 araç) veya (Kemal 1 araba) yazabilirsin.
 <button id="printBtn">PDF / Yazdır</button>
 <button id="excelBtn" class="secondary">Excel raporu indir</button>
 </section>
+</div>
 
 </main>
 
@@ -739,6 +741,4 @@ async function restoreBackup(){
     cloudReady=false;
     await setDoc(sharedDoc,{records,updatedAt:serverTimestamp()},{merge:true});
     startCloudListener();
-    backupMessage("Yedek geri yüklendi ve ortak buluta aktarıldı.");
-   }catch(error){
-    backupMessage("Yedek bu te
+    backupMessage("Yedek geri yüklendi ve ortak buluta aktarıldı.")

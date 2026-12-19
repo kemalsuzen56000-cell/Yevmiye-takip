@@ -166,13 +166,12 @@ Araç için (Kemal 1 araç) veya (Kemal 1 araba) yazabilirsin.
   box.dataset.loginPending = "1";
   setTimeout(function () {
    if (box.dataset.loginPending !== "1") return;
-   const fields = document.getElementById("loginFields");
-   if (fields && fields.style.display === "none") return;
-   box.textContent = "Giriş işlemi başlatılamadı. İnternet bağlantısını kontrol et. Sorun sürerse Firebase kodunun yüklenmesiyle ilgili hatayı birlikte düzelteceğiz.";
+   if (window.firebaseModuleReady) return;
+   box.textContent = "Firebase kodu yüklenemedi. İnternet bağlantısını yenile ve sayfayı tekrar aç. Sorun sürerse bu mesajın ekran görüntüsünü gönder.";
    box.className = "message warn";
    box.style.display = "block";
    box.dataset.loginPending = "0";
-  }, 8000);
+  }, 15000);
  });
  window.addEventListener("error", function (event) {
   if (!event.message) return;
@@ -719,4 +718,204 @@ function downloadBackup(){
  };
 
  const blob=new Blob(
-  [JSON.stringify(pa
+  [JSON.stringify(payload,null,2)],
+  {type:"application/json"}
+ );
+
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+
+ a.href=url;
+ a.download="yevmiye-yedek-"+today.toISOString().slice(0,10)+".json";
+
+ document.body.append(a);
+ a.click();
+ a.remove();
+
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+
+ backupMessage("Yedek dosyan indirildi.");
+}
+
+async function restoreBackup(){
+ const file=$("backupFile").files[0];
+
+ if(!file){
+  backupMessage("Önce yedek JSON dosyasını seç.","warn");
+  return;
+ }
+
+ try{
+  const data=JSON.parse(await file.text());
+
+  if(!data ||
+  data.app!=="Yevmiye Takip" ||
+  !Array.isArray(data.records)){
+   backupMessage("Bu dosya geçerli bir Yevmiye Takip yedeği değil.","warn");
+   return;
+  }
+
+  const valid=data.records.every(r=>
+   r &&
+   typeof r.date==="string" &&
+   /^\d{4}-\d{2}-\d{2}$/.test(r.date) &&
+   Array.isArray(r.people) &&
+   Array.isArray(r.vehicles||[]) &&
+   r.people.every(p=>p && typeof p.name==="string" && Number.isFinite(Number(p.amount))) &&
+   (r.vehicles||[]).every(v=>v && typeof v.name==="string" && Number.isFinite(Number(v.count)))
+  );
+
+  if(!valid){
+   backupMessage("Yedek dosyanın içeriği hatalı.","warn");
+   return;
+  }
+
+  if(!confirm("Mevcut kayıtların yerine yedekteki kayıtlar yüklenecek. Devam edilsin mi?"))return;
+
+  records=data.records;
+  saveLocalRecords();
+  if(currentUser){
+   try{
+    cloudReady=false;
+    await setDoc(sharedDoc,{records,updatedAt:serverTimestamp()},{merge:true});
+    startCloudListener();
+    backupMessage("Yedek geri yüklendi ve ortak buluta aktarıldı.");
+   }catch(error){
+    backupMessage("Yedek bu telefona yüklendi ancak buluta aktarılamadı: "+error.message,"warn");
+   }
+  }else{
+   backupMessage("Yedek bu telefona geri yüklendi. Ortak buluta aktarmak için giriş yap.");
+  }
+  render();
+
+ }catch(e){
+  backupMessage("Dosya okunamadı. Doğru yedek dosyasını seç.","warn");
+ }
+}
+
+function exportExcel(){
+ const month=$("month").value;
+ const list=records.filter(r=>String(r.date||"").startsWith(month));
+
+ const rows=[
+  ["Tarih","Çalışan","Yevmiye","Araç sahibi","Araç sayısı"]
+ ];
+
+ for(const r of list){
+  const people=r.people||[];
+  const vehicles=r.vehicles||[];
+  const count=Math.max(people.length,vehicles.length,1);
+
+  for(let i=0;i<count;i++){
+   const p=people[i];
+   const v=vehicles[i];
+
+   rows.push([
+    r.date,
+    p?.name||"",
+    p?.amount??"",
+    v?.name||"",
+    v?.count??""
+   ]);
+  }
+ }
+
+ const csv="\uFEFF"+rows.map(row=>
+  row.map(value=>'"'+String(value).replace(/"/g,'""')+'"').join(";")
+ ).join("\r\n");
+
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+
+ a.href=url;
+ a.download="yevmiye-raporu-"+month+".csv";
+ document.body.append(a);
+ a.click();
+ a.remove();
+
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+$("addEntryBtn").addEventListener("click",addFromText);
+$("month").addEventListener("change",render);
+$("recordSearch").addEventListener("input",render);
+$("backupBtn").addEventListener("click",downloadBackup);
+$("restoreBtn").addEventListener("click",restoreBackup);
+$("printBtn").addEventListener("click",()=>window.print());
+$("excelBtn").addEventListener("click",exportExcel);
+
+$("records").addEventListener("click",e=>{
+ const delBtn=e.target.closest(".delete-record");
+ const editBtn=e.target.closest(".edit-record");
+
+ if(delBtn)del(Number(delBtn.dataset.id));
+ if(editBtn)editRecord(Number(editBtn.dataset.id));
+});
+
+
+$("loginBtn").addEventListener("click", async ()=>{
+ const email=$("loginEmail").value.trim();
+ const password=$("loginPassword").value;
+ if(!email || !password){ cloudMessage("E-posta ve şifreyi gir.","warn"); return; }
+ try{
+  await signInWithEmailAndPassword(auth,email,password);
+  $("loginPassword").value="";
+ }catch(error){
+  cloudMessage("Giriş yapılamadı. E-posta ve şifreyi kontrol et. "+error.message,"warn");
+ }
+});
+
+$("logoutBtn").addEventListener("click", async ()=>{
+ try{ await signOut(auth); }
+ catch(error){ cloudMessage("Çıkış yapılamadı: "+error.message,"warn"); }
+});
+
+$("cloudImportBtn").addEventListener("click",importLocalRecordsToCloud);
+
+onAuthStateChanged(auth, async user=>{
+ currentUser=user;
+ cloudReady=false;
+ if(stopCloudListener){ stopCloudListener(); stopCloudListener=null; }
+ $("loginFields").style.display=user?"none":"block";
+ $("loggedInFields").style.display=user?"block":"none";
+
+ if(!user){
+  $("appContent").style.display="none";
+  $("cloudStatus").textContent="Ortak kayıtları görmek için hesabınla giriş yap.";
+  $("cloudImportBtn").style.display="none";
+  return;
+ }
+
+ $("signedInAs").textContent="Giriş yapıldı: "+user.email;
+ $("appContent").style.display="block";
+ $("cloudStatus").textContent="Ortak kayıtlar kontrol ediliyor...";
+ try{
+  const snapshot=await getDoc(sharedDoc);
+  if(snapshot.exists()){
+   const data=snapshot.data();
+   records=Array.isArray(data.records)?data.records:[];
+   saveLocalRecords();
+   render();
+   cloudReady=true;
+   startCloudListener();
+   $("cloudStatus").textContent="Ortak kayıt sistemi bağlı. Değişiklikler iki telefona aktarılır.";
+   $("cloudImportBtn").style.display="none";
+  }else{
+   $("cloudStatus").textContent="Bulutta henüz ortak kayıt yok. JSON yedeğini geri yükleyebilir veya bu telefondaki kayıtları aktarabilirsin.";
+   $("cloudImportBtn").style.display="inline-block";
+   cloudMessage("İlk aktarım sen onaylamadan yapılmayacak.","warn");
+  }
+ }catch(error){
+  $("cloudStatus").textContent="Bulut bağlantısı kurulamadı.";
+  cloudMessage("Kayıtlar okunamadı: "+error.message,"warn");
+ }
+});
+
+window.firebaseModuleReady = true;
+
+render();
+</script>
+
+</body>
+</html>

@@ -68,6 +68,22 @@ td:first-child,th:first-child{position:sticky;left:0;background:#f8fafc;text-ali
 
 <main>
 
+<section class="card no-print" id="cloudLoginCard">
+ <h2>Ortak kayıt sistemi</h2>
+ <p class="muted" id="cloudStatus">İki telefondaki kayıtları ortak kullanmak için hesabınla giriş yap.</p>
+ <div id="loginFields">
+  <input id="loginEmail" type="email" autocomplete="username" placeholder="E-posta" style="width:100%;padding:11px;border:1px solid #ccd3dd;border-radius:8px;margin:5px 0">
+  <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Şifre" style="width:100%;padding:11px;border:1px solid #ccd3dd;border-radius:8px;margin:5px 0">
+  <button id="loginBtn">Giriş yap</button>
+ </div>
+ <div id="loggedInFields" style="display:none">
+  <p class="muted" id="signedInAs"></p>
+  <button id="logoutBtn" class="secondary">Çıkış yap</button>
+  <button id="cloudImportBtn" class="secondary" style="display:none">Bu telefondaki kayıtları buluta aktar</button>
+ </div>
+ <div id="cloudFeedback" class="message"></div>
+</section>
+
 <section class="card no-print">
 <h2>Günlük kayıt yaz</h2>
 <p class="muted">
@@ -135,8 +151,87 @@ Araç için (Kemal 1 araç) veya (Kemal 1 araba) yazabilirsin.
 
 </main>
 
-<script>
+<script type="module">
 "use strict";
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import {
+ getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import {
+ getFirestore, doc, getDoc, setDoc, onSnapshot, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+const firebaseConfig = {
+ apiKey: "AIzaSyBDRhJK7S0sM5HPPOnCLzbp6MFK_9GRqu8",
+ authDomain: "yevmiye-takip-168e5.firebaseapp.com",
+ projectId: "yevmiye-takip-168e5",
+ storageBucket: "yevmiye-takip-168e5.firebasestorage.app",
+ messagingSenderId: "244950476413",
+ appId: "1:244950476413:web:b55e65cb3993c31b317314",
+ measurementId: "G-X58G00MX9B"
+};
+
+const firebaseApp = initializeApp(firebaseConfig);
+const auth = getAuth(firebaseApp);
+const db = getFirestore(firebaseApp);
+const sharedDoc = doc(db, "appData", "shared");
+let currentUser = null;
+let cloudReady = false;
+let stopCloudListener = null;
+
+function cloudMessage(msg, type="ok") {
+ const el = $("cloudFeedback");
+ el.textContent = msg;
+ el.className = "message " + type;
+ el.style.display = "block";
+}
+
+function saveLocalRecords() {
+ localStorage.setItem("yevmiyeRecordsV2", JSON.stringify(records));
+}
+
+async function writeRecordsToCloud() {
+ if (!currentUser || !cloudReady) return;
+ try {
+  await setDoc(sharedDoc, { records, updatedAt: serverTimestamp() }, { merge: true });
+ } catch (error) {
+  cloudMessage("Buluta kaydedilemedi: " + error.message, "warn");
+ }
+}
+
+function startCloudListener() {
+ if (stopCloudListener) stopCloudListener();
+ stopCloudListener = onSnapshot(sharedDoc, snapshot => {
+  if (!snapshot.exists()) return;
+  const data = snapshot.data();
+  if (!Array.isArray(data.records)) return;
+  cloudReady = false;
+  records = data.records;
+  saveLocalRecords();
+  render();
+  cloudReady = true;
+  $("cloudStatus").textContent = "Ortak kayıt sistemi bağlı. Değişiklikler iki telefona aktarılır.";
+  $("cloudImportBtn").style.display = "none";
+ }, error => {
+  cloudReady = false;
+  cloudMessage("Ortak kayıtlar okunamadı: " + error.message, "warn");
+ });
+}
+
+async function importLocalRecordsToCloud() {
+ if (!currentUser) return;
+ if (!confirm("Bu telefondaki " + records.length + " kayıt ortak buluta aktarılacak. Devam edilsin mi?")) return;
+ try {
+  cloudReady = false;
+  await setDoc(sharedDoc, { records, updatedAt: serverTimestamp() }, { merge: true });
+  startCloudListener();
+  cloudMessage("Bu telefondaki kayıtlar ortak sisteme aktarıldı.");
+ } catch (error) {
+  cloudMessage("Aktarım yapılamadı: " + error.message, "warn");
+ }
+}
+
 
 const $=id=>document.getElementById(id);
 
@@ -196,7 +291,8 @@ function displayName(name){
 }
 
 function saveRecords(){
- localStorage.setItem("yevmiyeRecordsV2",JSON.stringify(records));
+ saveLocalRecords();
+ writeRecordsToCloud();
 }
 
 function message(id,msg,type="ok"){
@@ -637,78 +733,12 @@ async function restoreBackup(){
   if(!confirm("Mevcut kayıtların yerine yedekteki kayıtlar yüklenecek. Devam edilsin mi?"))return;
 
   records=data.records;
-  saveRecords();
-  render();
-
-  backupMessage("Yedek başarıyla geri yüklendi.");
-
- }catch(e){
-  backupMessage("Dosya okunamadı. Doğru yedek dosyasını seç.","warn");
- }
-}
-
-function exportExcel(){
- const month=$("month").value;
- const list=records.filter(r=>String(r.date||"").startsWith(month));
-
- const rows=[
-  ["Tarih","Çalışan","Yevmiye","Araç sahibi","Araç sayısı"]
- ];
-
- for(const r of list){
-  const people=r.people||[];
-  const vehicles=r.vehicles||[];
-  const count=Math.max(people.length,vehicles.length,1);
-
-  for(let i=0;i<count;i++){
-   const p=people[i];
-   const v=vehicles[i];
-
-   rows.push([
-    r.date,
-    p?.name||"",
-    p?.amount??"",
-    v?.name||"",
-    v?.count??""
-   ]);
-  }
- }
-
- const csv="\uFEFF"+rows.map(row=>
-  row.map(value=>'"'+String(value).replace(/"/g,'""')+'"').join(";")
- ).join("\r\n");
-
- const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
- const url=URL.createObjectURL(blob);
- const a=document.createElement("a");
-
- a.href=url;
- a.download="yevmiye-raporu-"+month+".csv";
- document.body.append(a);
- a.click();
- a.remove();
-
- setTimeout(()=>URL.revokeObjectURL(url),1000);
-}
-
-$("addEntryBtn").addEventListener("click",addFromText);
-$("month").addEventListener("change",render);
-$("recordSearch").addEventListener("input",render);
-$("backupBtn").addEventListener("click",downloadBackup);
-$("restoreBtn").addEventListener("click",restoreBackup);
-$("printBtn").addEventListener("click",()=>window.print());
-$("excelBtn").addEventListener("click",exportExcel);
-
-$("records").addEventListener("click",e=>{
- const delBtn=e.target.closest(".delete-record");
- const editBtn=e.target.closest(".edit-record");
-
- if(delBtn)del(Number(delBtn.dataset.id));
- if(editBtn)editRecord(Number(editBtn.dataset.id));
-});
-
-render();
-</script>
-
-</body>
-</html>
+  saveLocalRecords();
+  if(currentUser){
+   try{
+    cloudReady=false;
+    await setDoc(sharedDoc,{records,updatedAt:serverTimestamp()},{merge:true});
+    startCloudListener();
+    backupMessage("Yedek geri yüklendi ve ortak buluta aktarıldı.");
+   }catch(error){
+    backupMessage("Yedek bu te

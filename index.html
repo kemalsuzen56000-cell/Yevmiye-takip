@@ -153,6 +153,44 @@ Araç için (Kemal 1 araç) veya (Kemal 1 araba) yazabilirsin.
 
 </main>
 
+<script>
+// Firebase modülü yüklenmese bile giriş düğmesine basıldığını kullanıcıya göster.
+(function () {
+ const button = document.getElementById("loginBtn");
+ const box = document.getElementById("cloudFeedback");
+ if (!button || !box) return;
+ button.addEventListener("click", function () {
+  box.textContent = "Giriş isteği alındı. Firebase bağlantısı kontrol ediliyor...";
+  box.className = "message warn";
+  box.style.display = "block";
+  box.dataset.loginPending = "1";
+  setTimeout(function () {
+   if (box.dataset.loginPending !== "1") return;
+   const fields = document.getElementById("loginFields");
+   if (fields && fields.style.display === "none") return;
+   box.textContent = "Giriş işlemi başlatılamadı. İnternet bağlantısını kontrol et. Sorun sürerse Firebase kodunun yüklenmesiyle ilgili hatayı birlikte düzelteceğiz.";
+   box.className = "message warn";
+   box.style.display = "block";
+   box.dataset.loginPending = "0";
+  }, 8000);
+ });
+ window.addEventListener("error", function (event) {
+  if (!event.message) return;
+  box.textContent = "Uygulama kodunda yükleme hatası: " + event.message;
+  box.className = "message warn";
+  box.style.display = "block";
+  box.dataset.loginPending = "0";
+ });
+ window.addEventListener("unhandledrejection", function (event) {
+  const reason = event.reason;
+  box.textContent = "Bağlantı hatası: " + (reason && reason.message ? reason.message : String(reason));
+  box.className = "message warn";
+  box.style.display = "block";
+  box.dataset.loginPending = "0";
+ });
+})();
+</script>
+
 <script type="module">
 "use strict";
 
@@ -184,6 +222,7 @@ let stopCloudListener = null;
 
 function cloudMessage(msg, type="ok") {
  const el = $("cloudFeedback");
+ el.dataset.loginPending = "0";
  el.textContent = msg;
  el.className = "message " + type;
  el.style.display = "block";
@@ -680,65 +719,4 @@ function downloadBackup(){
  };
 
  const blob=new Blob(
-  [JSON.stringify(payload,null,2)],
-  {type:"application/json"}
- );
-
- const url=URL.createObjectURL(blob);
- const a=document.createElement("a");
-
- a.href=url;
- a.download="yevmiye-yedek-"+today.toISOString().slice(0,10)+".json";
-
- document.body.append(a);
- a.click();
- a.remove();
-
- setTimeout(()=>URL.revokeObjectURL(url),1000);
-
- backupMessage("Yedek dosyan indirildi.");
-}
-
-async function restoreBackup(){
- const file=$("backupFile").files[0];
-
- if(!file){
-  backupMessage("Önce yedek JSON dosyasını seç.","warn");
-  return;
- }
-
- try{
-  const data=JSON.parse(await file.text());
-
-  if(!data ||
-  data.app!=="Yevmiye Takip" ||
-  !Array.isArray(data.records)){
-   backupMessage("Bu dosya geçerli bir Yevmiye Takip yedeği değil.","warn");
-   return;
-  }
-
-  const valid=data.records.every(r=>
-   r &&
-   typeof r.date==="string" &&
-   /^\d{4}-\d{2}-\d{2}$/.test(r.date) &&
-   Array.isArray(r.people) &&
-   Array.isArray(r.vehicles||[]) &&
-   r.people.every(p=>p && typeof p.name==="string" && Number.isFinite(Number(p.amount))) &&
-   (r.vehicles||[]).every(v=>v && typeof v.name==="string" && Number.isFinite(Number(v.count)))
-  );
-
-  if(!valid){
-   backupMessage("Yedek dosyanın içeriği hatalı.","warn");
-   return;
-  }
-
-  if(!confirm("Mevcut kayıtların yerine yedekteki kayıtlar yüklenecek. Devam edilsin mi?"))return;
-
-  records=data.records;
-  saveLocalRecords();
-  if(currentUser){
-   try{
-    cloudReady=false;
-    await setDoc(sharedDoc,{records,updatedAt:serverTimestamp()},{merge:true});
-    startCloudListener();
-    backupMessage("Yedek geri yüklendi ve ortak buluta aktarıldı.")
+  [JSON.stringify(pa
